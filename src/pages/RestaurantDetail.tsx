@@ -29,6 +29,7 @@ import { enUS, ptBR } from "date-fns/locale";
 import { useAIConsent } from "@/hooks/useAIConsent";
 import { getShareUrl } from "@/lib/shareUrl";
 import { ShareSheet } from "@/components/share/ShareSheet";
+import { receiptText, shareText } from "@/lib/sharePack";
 import { translateMenuSmart } from "@/lib/qrLink";
 import { usePendingNota } from "@/hooks/usePendingNota";
 import { MenuExplainToggle } from "@/components/MenuExplainToggle";
@@ -585,6 +586,25 @@ export default function RestaurantDetail() {
   // Include videos from 'video' type OR detected from URL (backward compatibility)
   const videoPhotos = photos.filter(p => p.type === 'video' || isVideoUrl(p.photo_url));
 
+  // Texto que acompanha as fotos ao compartilhar (e a conta, no recibo).
+  const shareInfo = {
+    name: entry.restaurant_name,
+    address: entry.location_address,
+    visitDate: entry.visit_date
+      ? format(new Date(entry.visit_date), "PPP", { locale: language === "pt" ? ptBR : enUS })
+      : null,
+    rating: entry.rating,
+  };
+  const textoFoto = shareText(shareInfo, { visit: t("share.visit"), rating: t("share.rating") });
+  const textoConta = receiptText(receipt, receiptItems, {
+    title: t("share.receipt"),
+    subtotal: "Subtotal",
+    tax: language === "pt" ? "Impostos" : "Tax",
+    tip: language === "pt" ? "Gorjeta/serviço" : "Tip/service",
+    total: "Total",
+  });
+  const textoRecibo = textoConta ? `${textoFoto}\n\n${textoConta}` : textoFoto;
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <Navigation />
@@ -966,7 +986,7 @@ export default function RestaurantDetail() {
                                     alt="Place full size"
                                     className="w-full rounded-lg"
                                   />
-                                  <SaveToPhotosButton url={photo.photo_url} className="mt-4" />
+                                  <SaveToPhotosButton url={photo.photo_url} text={textoFoto} className="mt-4" />
                                 </div>
                               </DialogContent>
                             </Dialog>
@@ -1018,7 +1038,7 @@ export default function RestaurantDetail() {
                                       alt={photo.caption || "Food full size"}
                                       className="w-full rounded-lg"
                                     />
-                                    <SaveToPhotosButton url={photo.photo_url} className="mt-4" />
+                                    <SaveToPhotosButton url={photo.photo_url} text={textoFoto} className="mt-4" />
                                   </div>
                                 </DialogContent>
                               </Dialog>
@@ -1077,7 +1097,7 @@ export default function RestaurantDetail() {
                                         alt="Menu full size"
                                         className="w-full rounded-lg"
                                       />
-                                      <SaveToPhotosButton url={photo.photo_url} className="mt-4" />
+                                      <SaveToPhotosButton url={photo.photo_url} text={textoFoto} className="mt-4" />
                                       {/* Language Picker Dropdown in Dialog */}
                                       <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
@@ -1318,7 +1338,7 @@ export default function RestaurantDetail() {
                                       alt="Wine full size"
                                       className="w-full rounded-lg"
                                     />
-                                    <SaveToPhotosButton url={photo.photo_url} className="mt-4" />
+                                    <SaveToPhotosButton url={photo.photo_url} text={textoFoto} className="mt-4" />
                                     {photo.rating && photo.rating > 0 && (
                                       <div className="flex items-center space-x-1 mt-4">
                                         {Array.from({ length: photo.rating }).map((_, i) => (
@@ -1396,7 +1416,7 @@ export default function RestaurantDetail() {
                                     alt="Friends full size"
                                     className="w-full rounded-lg"
                                   />
-                                  <SaveToPhotosButton url={photo.photo_url} className="mt-4" />
+                                  <SaveToPhotosButton url={photo.photo_url} text={textoFoto} className="mt-4" />
                                 </div>
                               </DialogContent>
                             </Dialog>
@@ -1511,7 +1531,7 @@ export default function RestaurantDetail() {
                                 alt={t("receiptSection.receiptImage")}
                                 className="w-full rounded-lg"
                               />
-                              <SaveToPhotosButton url={receipt.photo_url} className="mt-4" />
+                              <SaveToPhotosButton url={receipt.photo_url} text={textoRecibo} className="mt-4" />
                             </div>
                           </DialogContent>
                         </Dialog>
@@ -1582,14 +1602,8 @@ export default function RestaurantDetail() {
               <ShareSheet
                 open={shareSheetOpen}
                 onClose={() => setShareSheetOpen(false)}
-                info={{
-                  name: entry.restaurant_name,
-                  address: entry.location_address,
-                  visitDate: entry.visit_date
-                    ? format(new Date(entry.visit_date), "PPP", { locale: language === "pt" ? ptBR : enUS })
-                    : null,
-                  rating: entry.rating,
-                }}
+                info={shareInfo}
+                receiptText={textoConta}
                 photos={{
                   place: placePhotos.map((p) => p.photo_url),
                   menu: menuPhotos.map((p) => p.photo_url),

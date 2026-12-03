@@ -35,6 +35,8 @@ interface ShareSheetProps {
   photos: SharePhotos;
   /** Traduções do cardápio (vão como anexo no PDF quando o Cardápio está marcado). */
   menuTranslations?: string[];
+  /** Itens e totais da conta: vão no texto quando o Recibo é escolhido. */
+  receiptText?: string;
 }
 
 const ICONS: Record<ShareCategory, typeof Camera> = {
@@ -56,7 +58,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 }
 
 /** Folha "Compartilhar": nome e endereço, 6 bolinhas para escolher o que vai, e os botões PDF / WhatsApp. */
-export function ShareSheet({ open, onClose, info, photos, menuTranslations = [] }: ShareSheetProps) {
+export function ShareSheet({ open, onClose, info, photos, menuTranslations = [], receiptText = "" }: ShareSheetProps) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [selected, setSelected] = useState<ShareCategory[]>([]);
@@ -118,7 +120,8 @@ export function ShareSheet({ open, onClose, info, photos, menuTranslations = [] 
         // Celular: folha nativa com as fotos e o texto
         const { files, failed } = await collectFiles(photos, escolhidas);
         if (failed > 0) toast({ title: t("share.someFailed").replace("{n}", String(failed)), variant: "destructive" });
-        const texto = shareText(info, labels);
+        const texto =
+          shareText(info, labels) + (escolhidas.includes("receipt") && receiptText ? `\n\n${receiptText}` : "");
         const dados: ShareData = files.length > 0 ? { files, text: texto } : { text: texto };
         const r = await tryNativeShare(dados);
         if (r === "shared") onClose();

@@ -32,10 +32,17 @@ export function downloadFile(file: File) {
 
 export type SaveResult = "shared" | "downloaded" | "cancelled";
 
-export async function shareOrDownload(files: File[]): Promise<SaveResult> {
+export async function shareOrDownload(files: File[], text?: string): Promise<SaveResult> {
   if (canShareFiles(files)) {
+    // Com texto (nome do restaurante, data, conta): vai junto para o WhatsApp etc.
+    let dados: ShareData = { files };
     try {
-      await navigator.share({ files });
+      if (text && navigator.canShare({ files, text })) dados = { files, text };
+    } catch {
+      /* só as fotos */
+    }
+    try {
+      await navigator.share(dados);
       return "shared";
     } catch (e) {
       const name = (e as { name?: string } | null)?.name;

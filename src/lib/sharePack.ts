@@ -68,6 +68,37 @@ export function shareText(info: ShareInfo, labels: { visit: string; rating: stri
   return lines.join("\n");
 }
 
+/** Resumo da conta em texto: itens e totais (vai junto quando o recibo é compartilhado). */
+export function receiptText(
+  receipt: { subtotal?: unknown; tax?: unknown; service_fee?: unknown; total?: unknown; currency?: string | null } | null,
+  items: Array<{ name?: string | null; name_pt?: string | null; quantity?: number | null; line_total?: unknown }>,
+  labels: { title: string; subtotal: string; tax: string; tip: string; total: string },
+): string {
+  if (!receipt) return "";
+  const moeda = receipt.currency ? `${receipt.currency} ` : "";
+  const v = (x: unknown) => {
+    const n = Number(x);
+    return x === null || x === undefined || x === "" || !Number.isFinite(n) ? null : `${moeda}${n.toFixed(2)}`;
+  };
+  const linhas = [labels.title];
+  for (const it of items) {
+    const nome = (it.name_pt || it.name || "").trim();
+    if (!nome) continue;
+    const q = it.quantity && it.quantity > 1 ? `${it.quantity}x ` : "";
+    const val = v(it.line_total);
+    linhas.push(`${q}${nome}${val ? ` · ${val}` : ""}`);
+  }
+  const tot: Array<[string, unknown]> = [
+    [labels.subtotal, receipt.subtotal],
+    [labels.tax, receipt.tax],
+    [labels.tip, receipt.service_fee],
+    [labels.total, receipt.total],
+  ];
+  const t = tot.map(([k, x]) => (v(x) ? `${k}: ${v(x)}` : null)).filter(Boolean);
+  if (t.length) linhas.push("", ...(t as string[]));
+  return linhas.length > 1 ? linhas.join("\n") : "";
+}
+
 export type ShareOutcome = "shared" | "fallback" | "cancelled";
 
 /**
