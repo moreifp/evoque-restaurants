@@ -50,7 +50,7 @@ async function flush() {
     }>) {
       const list = byAlbum.get(row.album_id) ?? [];
       const photo = (row.restaurant_entries?.restaurant_photos ?? []).find(
-        (p) => p.type !== "video" && !VIDEO_RE.test(p.photo_url),
+        (p) => p.type !== "video" && p.type !== "receipt" && !VIDEO_RE.test(p.photo_url),
       );
       if (photo) list.push(photo.thumb_url || photo.photo_url);
       byAlbum.set(row.album_id, list);

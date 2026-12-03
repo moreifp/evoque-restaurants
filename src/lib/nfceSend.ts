@@ -175,6 +175,9 @@ export async function saveNotaToEntry(entryId: string, userId: string, nota: Pen
     await supabase.from("receipt_items").delete().in("receipt_id", ids);
     await supabase.from("receipts").delete().in("id", ids);
   }
+  // Foto do recibo anterior (tipo "receipt") sai junto; a nota nova entra como foto do recibo.
+  await supabase.from("restaurant_photos").delete().eq("entry_id", entryId).eq("type", "receipt");
+  await supabase.from("restaurant_photos").insert({ entry_id: entryId, photo_url: photoUrl, thumb_url: null, type: "receipt" });
 
   const d = nota.data;
   const { data: rec, error } = await supabase

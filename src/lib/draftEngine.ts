@@ -94,7 +94,7 @@ export function ensureUploaded(ctx: DraftCtx, id: string): Promise<string> {
     const file = asFile(blob, p.fileName);
     let url: string;
     if (p.category === "receipt") {
-      // Recibo: JPEG 1600 px (sem miniatura, sem Drive)
+      // Recibo: JPEG 1600 px, sem miniatura (o original vai ao Drive como as outras fotos)
       const c = await compressImage(file, 1600, 0.85);
       const path = `receipts/${ctx.userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${c.ext}`;
       const res = await ctx.uploader({
@@ -324,7 +324,18 @@ export async function saveEntry(ctx: DraftCtx): Promise<string> {
           throw itemsError;
         }
       }
-      patch(ctx, p.id, { rowId: rec.id });
+      // A foto do recibo também é uma foto do restaurante (tipo "receipt"): compartilha
+      // e vai ao Google Drive como as outras.
+      const { data: foto, error: fotoErr } = await supabase
+        .from("restaurant_photos")
+        .insert({ entry_id: entryId, photo_url: url, thumb_url: null, type: "receipt" })
+        .select("id")
+        .single();
+      if (fotoErr) {
+        await supabase.from("receipts").delete().eq("id", rec.id);
+        throw fotoErr;
+      }
+      patch(ctx, p.id, { rowId: rec.id, photoRowId: foto.id });
     } else {
       const { data: row, error } = await supabase
         .from("restaurant_photos")
@@ -363,7 +374,8 @@ export async function saveEntry(ctx: DraftCtx): Promise<string> {
  */
 export async function finishOriginals(ctx: DraftCtx): Promise<File[]> {
   const d = ctx.get();
-  const candidates = d.photos.filter((p) => p.hasOriginal && !p.remote && p.category !== "receipt" && p.rowId);
+  const fotoId = (p: (typeof d.photos)[number]) => (p.category === "receipt" ? p.photoRowId : p.rowId);
+  const candidates = d.photos.filter((p) => p.hasOriginal && !p.remote && fotoId(p));
   if (!candidates.length) return [];
   const drive = await getDriveStatus(ctx.userId);
   if (drive) {
@@ -383,7 +395,7 @@ export async function finishOriginals(ctx: DraftCtx): Promise<File[]> {
         perdidas++;
         continue;
       }
-      await uploadOriginalToInbox({ userId: ctx.userId, photoId: p.rowId!, file: asFile(blob, p.fileName) });
+      await uploadOriginalToInbox({ userId: ctx.userId, photoId: fotoId(p)!, file: asFile(blob, p.fileName) });
       patch(ctx, p.id, { originalStashed: true });
       await ctx.persist();
     }

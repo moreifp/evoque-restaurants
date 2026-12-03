@@ -55,7 +55,7 @@ function useCovers(ids: string[]) {
         .from("restaurant_photos")
         .select("entry_id, photo_url, thumb_url, type, created_at")
         .in("entry_id", ids)
-        .neq("type", "video")
+        .not("type", "in", "(video,receipt)")
         .order("created_at", { ascending: true });
       if (error) throw error;
       const best: Record<string, { rank: number; url: string }> = {};
