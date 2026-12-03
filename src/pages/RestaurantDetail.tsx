@@ -1522,6 +1522,7 @@ export default function RestaurantDetail() {
                                 alt={t("receiptSection.receiptImage")}
                                 className="w-full rounded-lg"
                               />
+                              <SaveToPhotosButton url={receipt.photo_url} className="mt-4" />
                             </div>
                           </DialogContent>
                         </Dialog>
