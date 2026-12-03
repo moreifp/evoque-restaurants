@@ -185,7 +185,11 @@ async function draftFromEntry(userId: string, entry: EntryRow): Promise<AddDraft
   ]);
 
   const list: DraftPhoto[] = [];
+  // A foto "receipt" é a mesma do recibo (tabela receipts): entra uma vez só, como recibo.
+  const fotoDoRecibo = new Map<string, string>();
+  for (const p of photos ?? []) if (p.type === "receipt" && p.photo_url) fotoDoRecibo.set(p.photo_url, p.id);
   for (const p of photos ?? []) {
+    if (p.type === "receipt") continue;
     const category = categoryFromPhotoType(p.type);
     list.push({
       id: `r-${p.id}`,
@@ -215,6 +219,7 @@ async function draftFromEntry(userId: string, entry: EntryRow): Promise<AddDraft
       photoUrl: r.photo_url,
       thumbUrl: null,
       rowId: r.id,
+      photoRowId: r.photo_url ? fotoDoRecibo.get(r.photo_url) : undefined,
       receipt: {
         items: (r.receipt_items ?? []).map((it) => ({
           item_type: it.item_type,
@@ -616,6 +621,15 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
       if (p.rowId) {
         if (p.category === "receipt") {
           await supabase.from("receipts").delete().eq("id", p.rowId);
+          if (p.photoRowId) {
+            const { data: foto } = await supabase
+              .from("restaurant_photos")
+              .select("original_path")
+              .eq("id", p.photoRowId)
+              .maybeSingle();
+            await supabase.from("restaurant_photos").delete().eq("id", p.photoRowId);
+            await removeInboxObjects([foto?.original_path]);
+          }
           await removePhotoObjects([p.photoUrl]);
         } else {
           const { data: row } = await supabase

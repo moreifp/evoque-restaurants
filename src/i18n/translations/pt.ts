@@ -513,10 +513,10 @@ export const pt = {
     tapToSend: "Pronto · tocar para enviar",
   },
   receiptSection: {
-    title: "Meu Recibo (Privado)",
+    title: "Recibo",
     privateNote: "🔒 Esta informação é privada e NÃO será compartilhada quando você compartilhar este restaurante com outras pessoas.",
     visibility: "Privado - Não Compartilhável",
-    clickToView: "Clique para ver em tamanho real",
+    clickToView: "Toque para ver e compartilhar",
     receiptImage: "Imagem do Recibo",
     receiptTranscription: "Transcrição do Recibo (OCR)",
     notAvailable: "Nenhum recibo salvo para esta visita",

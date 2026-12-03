@@ -212,7 +212,7 @@ const MIME_BY_EXT: Record<string, string> = {
 
 const TIPO_PT: Record<string, string> = {
   restaurant_photo: "restaurante", place: "restaurante", food: "comida", wine: "vinho",
-  menu: "cardapio", friends: "amigos",
+  menu: "cardapio", friends: "amigos", receipt: "recibo",
 };
 
 /** Tira caracteres que atrapalham em nomes de pasta/arquivo (ex.: "/"). */

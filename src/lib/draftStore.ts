@@ -134,6 +134,8 @@ export interface DraftPhoto {
   thumbUrl?: string | null;
   /** id em restaurant_photos (ou em receipts, para recibo) depois de gravado. */
   rowId?: string;
+  /** Recibo: id da linha "receipt" em restaurant_photos (a foto do recibo, que vai ao Drive como as outras). */
+  photoRowId?: string;
   /** original_path no inbox já gravado (dono com Drive). */
   originalStashed?: boolean;
   ai?: { status: AiStatus; error?: string };

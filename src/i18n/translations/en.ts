@@ -513,7 +513,7 @@ export const en = {
     tapToSend: "Ready · tap to send",
   },
   receiptSection: {
-    title: "My Receipt (Private)",
+    title: "Receipt",
     privateNote: "🔒 This information is private and will NOT be shared when you share this restaurant with others.",
     visibility: "Private - Not Shareable",
     clickToView: "Click to view full size",

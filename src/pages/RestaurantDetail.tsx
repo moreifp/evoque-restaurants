@@ -1462,9 +1462,9 @@ export default function RestaurantDetail() {
                 </Card>
               )}
 
-              {/* Private Receipt Section - ALWAYS LAST */}
+              {/* Recibo - sempre por último (foto comum: abre, salva e compartilha como as outras) */}
               {receipt ? (
-                <Card className="border-2 border-yellow-500/50 bg-yellow-50/5">
+                <Card>
                   <CardHeader
                     role="button"
                     tabIndex={0}
@@ -1477,22 +1477,11 @@ export default function RestaurantDetail() {
                         <ReceiptIcon className="h-6 w-6" />
                         {t("receiptSection.title")}
                       </CardTitle>
-                      <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 border-yellow-300 gap-1">
-                        <Lock className="h-3 w-3" />
-                        {t("receiptSection.visibility")}
-                      </Badge>
                       <ChevronDown className={cn("h-7 w-7 shrink-0 text-muted-foreground transition-transform", openSections.receipt && "rotate-180")} />
                     </div>
                   </CardHeader>
                   {openSections.receipt && (
                   <CardContent className="space-y-4">
-                    <Alert className="border-yellow-200 bg-yellow-50/50">
-                      <Lock className="h-4 w-4 text-yellow-700" />
-                      <AlertDescription className="text-yellow-800">
-                        {t("receiptSection.privateNote")}
-                      </AlertDescription>
-                    </Alert>
-
                     <div className="grid md:grid-cols-[200px,1fr] gap-6">
                       {receipt.photo_url && (
                         <Dialog>
