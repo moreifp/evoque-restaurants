@@ -8,6 +8,8 @@ import { fetchAsFile, shareOrDownload } from "@/lib/saveToPhotos";
 
 interface SaveToPhotosButtonProps {
   url: string;
+  /** Texto que vai junto ao compartilhar (restaurante, data, conta). */
+  text?: string;
   className?: string;
   /** "light" para fundo escuro (lightbox). */
   tone?: "default" | "light";
@@ -18,7 +20,7 @@ interface SaveToPhotosButtonProps {
  * visualizador abre, para que o toque chame navigator.share imediatamente
  * (o iPhone exige o gesto do usuário).
  */
-export function SaveToPhotosButton({ url, className, tone = "default" }: SaveToPhotosButtonProps) {
+export function SaveToPhotosButton({ url, text, className, tone = "default" }: SaveToPhotosButtonProps) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -50,7 +52,7 @@ export function SaveToPhotosButton({ url, className, tone = "default" }: SaveToP
         file = await (pendingRef.current ?? fetchAsFile(url)).catch(() => fetchAsFile(url));
         fileRef.current = file;
       }
-      const result = await shareOrDownload([file]);
+      const result = await shareOrDownload([file], text);
       if (result !== "cancelled") setDone(true);
     } catch (err) {
       console.error("[SaveToPhotos]", err);

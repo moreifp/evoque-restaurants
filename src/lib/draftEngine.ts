@@ -207,6 +207,20 @@ export function runQueuedAi(ctx: DraftCtx): void {
  * display + miniatura e linhas das fotos/recibo, e finaliza (is_draft=false).
  * Retomável: o que já foi gravado (entryId, rowId, photoUrl) não se repete.
  */
+/**
+ * Total da conta COM gorjeta. Nos EUA o recibo traz "Total" (sem gorjeta) e depois
+ * "Tip" e "Payment Total": a leitura às vezes devolve o primeiro. Se o total bate com
+ * subtotal + impostos e há gorjeta, soma a gorjeta.
+ */
+function totalComGorjeta(r: { subtotal?: number | null; tax?: number | null; service_fee?: number | null; total?: number | null } | undefined) {
+  const total = r?.total ?? null;
+  const tip = r?.service_fee ?? 0;
+  if (!r || total === null || !tip || r.subtotal == null) return total;
+  const semGorjeta = r.subtotal + (r.tax ?? 0);
+  if (Math.abs(total - semGorjeta) <= 0.05) return Math.round((semGorjeta + tip) * 100) / 100;
+  return total;
+}
+
 export async function saveEntry(ctx: DraftCtx): Promise<string> {
   const t = ctx.t;
   const progress = ctx.onProgress ?? (() => undefined);
@@ -292,6 +306,7 @@ export async function saveEntry(ctx: DraftCtx): Promise<string> {
     const p = photoOf(ctx, p0.id)!;
     if (p.category === "receipt") {
       const r = p.receipt;
+      const total = totalComGorjeta(r);
       const { data: rec, error } = await supabase
         .from("receipts")
         .insert({
@@ -300,7 +315,7 @@ export async function saveEntry(ctx: DraftCtx): Promise<string> {
           subtotal: r?.subtotal ?? null,
           tax: r?.tax ?? null,
           service_fee: r?.service_fee ?? null,
-          total: r?.total ?? null,
+          total,
           currency: r?.currency ?? null,
         })
         .select("id")
