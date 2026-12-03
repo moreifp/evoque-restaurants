@@ -3,14 +3,25 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Versão do build: vai no app (__APP_VERSION__) e em /version.json, para o aviso "Nova versão".
+const APP_VERSION = new Date().toISOString();
+const versaoApp = () => ({
+  name: "versao-app",
+  generateBundle(this: { emitFile: (f: { type: "asset"; fileName: string; source: string }) => void }) {
+    this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ v: APP_VERSION }) });
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   server: {
     host: "::",
     port: 8080,
   },
   plugins: [
     react(),
+    versaoApp(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["app-icon.png", "favicon.ico"],

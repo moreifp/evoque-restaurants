@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuthProfile } from "@/hooks/useAuthProfile";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
-import { PWAUpdatePrompt } from "@/components/pwa/PWAUpdatePrompt";
+import { AvisoVersaoNova } from "@/components/pwa/AvisoVersaoNova";
 import { IOSInstallPrompt } from "@/components/pwa/IOSInstallPrompt";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { useStandaloneMode } from "@/hooks/useStandaloneMode";
@@ -165,10 +165,10 @@ const App = () => {
                 <>
                   <PWAInstallPrompt />
                   <IOSInstallPrompt />
-                  <PWAUpdatePrompt />
                 </>
               )}
             </BrowserRouter>
+            <AvisoVersaoNova />
           </ErrorBoundary>
         </DespiaProvider>
       </TooltipProvider>
