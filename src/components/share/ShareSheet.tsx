@@ -123,6 +123,8 @@ export function ShareSheet({ open, onClose, info, photos, menuTranslations = [],
         const texto =
           shareText(info, labels) + (escolhidas.includes("receipt") && receiptText ? `\n\n${receiptText}` : "");
         const dados: ShareData = files.length > 0 ? { files, text: texto } : { text: texto };
+        // Pronto: a rodinha para aqui (a folha do aparelho pode ficar aberta o tempo que for).
+        setBusy(null);
         const r = await tryNativeShare(dados);
         if (r === "shared") onClose();
         else if (r === "needsTap")
@@ -148,13 +150,20 @@ export function ShareSheet({ open, onClose, info, photos, menuTranslations = [],
     try {
       const file = await makePdf();
       const dados: ShareData = { files: [file], title: file.name };
+      const url = URL.createObjectURL(file);
+      setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+      // PDF pronto: a rodinha para aqui. Antes ela ficava girando enquanto a folha
+      // de compartilhar do aparelho estivesse aberta — no Mac parecia travado.
+      setBusy(null);
+      if (!isMobileDevice()) {
+        // Computador: abre o PDF direto numa aba (a folha do Mac é pequena e não tem WhatsApp).
+        if (tryOpen(url)) onClose();
+        else setPronto({ tipo: "pdf", enviar: () => void window.open(url, "_blank", "noopener") });
+        return;
+      }
       const r = await tryNativeShare(dados);
       if (r === "shared") onClose();
-      else if (r === "needsTap") {
-        const url = URL.createObjectURL(file);
-        setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
-        setPronto({ tipo: "pdf", enviar: () => shareInGesture(dados, url) });
-      }
+      else if (r === "needsTap") setPronto({ tipo: "pdf", enviar: () => shareInGesture(dados, url) });
     } catch (e) {
       console.error("[ShareSheet] pdf", e);
       toast({ title: t("share.error"), variant: "destructive" });
