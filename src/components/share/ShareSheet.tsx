@@ -22,6 +22,9 @@ import {
   tryOpen,
 } from "@/lib/sharePack";
 
+/** No celular, acima disso o WhatsApp leva um link só (PDF) em vez das fotos uma a uma. */
+const MAX_FOTOS_SOLTAS = 6;
+
 /** Envio já preparado que espera um toque (o iPhone recusou sem toque recente). */
 interface Pronto {
   tipo: "pdf" | "whatsapp";
@@ -116,7 +119,19 @@ export function ShareSheet({ open, onClose, info, photos, menuTranslations = [],
     setBusy("whatsapp");
     setPronto(null);
     try {
-      if (isMobileDevice()) {
+      const totalFotos = escolhidas.reduce((n, c) => n + photos[c].length, 0);
+      if (isMobileDevice() && totalFotos > MAX_FOTOS_SOLTAS) {
+        // Celular com muitas fotos: um link só para o PDF (mandar 20 fotos soltas fica pesado)
+        const pdf = await makePdf();
+        const url = await uploadSharePdf(pdf);
+        const texto = `${shareText(info, labels)}\n\n${t("share.photosLink")}: ${url}`;
+        const dados: ShareData = { text: texto };
+        setBusy(null);
+        const r = await tryNativeShare(dados);
+        if (r === "shared") onClose();
+        else if (r === "needsTap")
+          setPronto({ tipo: "whatsapp", enviar: () => shareInGesture(dados, waLink(texto)) });
+      } else if (isMobileDevice()) {
         // Celular: folha nativa com as fotos e o texto
         const { files, failed } = await collectFiles(photos, escolhidas);
         if (failed > 0) toast({ title: t("share.someFailed").replace("{n}", String(failed)), variant: "destructive" });
