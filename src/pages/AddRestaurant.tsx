@@ -601,6 +601,16 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Leitura que ficou na fila (internet fraca no restaurante): tenta de novo sozinha,
+  // sem esperar o Salvar. Antes só voltava a tentar quando o aparelho avisava "online".
+  const temFila = !!draft?.photos.some((p) => p.ai?.status === "queued");
+  useEffect(() => {
+    if (!temFila) return;
+    const timer = setInterval(() => runQueuedAi(), 8000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [temFila]);
+
   useEffect(() => {
     const onOnline = () => runQueuedAi();
     window.addEventListener("online", onOnline);
@@ -1306,8 +1316,16 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
         open={camera.open}
         category={camera.category}
         onCategoryChange={(c) => setCamera((s) => ({ ...s, category: c }))}
-        shots={photos.map((p) => ({ id: p.id, category: p.category, thumbSrc: thumbSrc(p) }))}
+        shots={photos.map((p) => ({ id: p.id, category: p.category, thumbSrc: thumbSrc(p), aiStatus: p.ai?.status }))}
         onCapture={handleCapture}
+        renderResult={(id) => {
+          const p = photos.find((x) => x.id === id);
+          if (!p) return null;
+          if (p.category === "receipt" && p.receipt) return <ReceiptCard data={p.receipt} qrUrl={p.viaQr ? p.qrUrl : null} />;
+          if (p.category === "menu" && p.menuTranslation) return <MenuCard translation={p.menuTranslation} qrUrl={p.viaQr ? p.qrUrl : null} />;
+          if (p.category === "wine" && p.wineInfo) return <WineCard info={p.wineInfo} />;
+          return null;
+        }}
         onDiscard={(id) => void discardPhoto(id)}
         onClose={() => {
           setCamera((s) => ({ ...s, open: false }));

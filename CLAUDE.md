@@ -59,6 +59,13 @@
 - Solução em uso: atalho **"Enviar ao Evoque"** no app Atalhos do Fausto: escaneia o QR → "Obter conteúdo do URL" (GET, `User-Agent` de Safari do iPhone; a Sefaz aceita porque sai do celular) → rich text a partir do HTML → texto → POST JSON `{k, u, t}` para `…/functions/v1/receive-nfce` → notificação. Testado: notas chegam e entram no Recibo em ~20 s.
 - No cadastro, **Recibo** no iPhone mostra **Foto** | **Nota fiscal**; "Nota fiscal" abre `shortcuts://run-shortcut?name=Enviar%20ao%20Evoque` (o nome do atalho precisa ser exatamente esse). Fora do iPhone continua o leitor de QR.
 
+## Câmera do app (`QuickCamera`): zoom, flash e leitura na hora (26/12/2026)
+- A câmera é a do próprio app (`getUserMedia`), não a do iPhone: por isso dá para tirar várias fotos seguidas sem sair da tela.
+- **Zoom 1× · 2× · 3×:** recorte do quadro (o visor amplia com `scale`, a foto sai recortada no centro). Não usa a lente tele.
+- **Flash:** luz contínua (`torch`), botão só aparece se o aparelho informar `getCapabilities().torch`. Não testado no iPhone do Fausto.
+- **Leitura na hora:** a IA já rodava ao tirar a foto, mas o resultado ficava atrás da câmera (só se via depois do "Pronto"). Agora o visor mostra "Traduzindo cardápio…" / "Lendo recibo…" e depois o botão **"Cardápio traduzido · Ver"**, que abre a tradução/recibo por cima da câmera (`renderResult`), com **Voltar à câmera**. A miniatura na faixa ganha rodinha / ✓.
+- Leitura que cai na fila (internet fraca) tenta de novo sozinha a cada 8 s (`temFila` em `AddRestaurant`), sem esperar o Salvar.
+
 ## Tradução do cardápio: "Só os pratos" | "Com explicação"
 - `withoutExplanations` (`src/lib/menuText.ts`) tira as linhas "(...)" de explicação (inclusive em mais de uma linha) e notas `>`. Padrão: só os pratos, com fonte maior. Preferência no aparelho (`useMenuExplain`, localStorage). Vale no cadastro, no restaurante e na foto ampliada. O PDF do Compartilhar leva a tradução completa.
 
