@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Camera, Check, ChevronRight, Images, Loader2, WifiOff, X, Zap, ZapOff } from "lucide-react";
+import { Camera, Check, ChevronLeft, ChevronRight, Images, Loader2, WifiOff, X, Zap, ZapOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/i18n";
 import { CATEGORIES } from "@/components/add/categories";
@@ -53,10 +53,14 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
   const [flash, setFlash] = useState(false);
   const [busy, setBusy] = useState(0);
   const [sessionIds, setSessionIds] = useState<string[]>([]);
-  // Zoom (recorte do quadro: 1×, 2×, 3×) e flash (luz contínua, só onde o aparelho deixa)
-  const [zoom, setZoom] = useState<number>(1);
+  // Zoom (recorte do quadro: 1×, 2×, 3×; 0,5× = lente ultra-angular, se o aparelho tiver)
+  // e flash (luz contínua, só onde o aparelho deixa)
+  const [zoom, setZoomState] = useState<number>(1);
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
+  const [wideId, setWideId] = useState<string | null>(null);
+  const wideIdRef = useRef<string | null>(null);
+  wideIdRef.current = wideId;
   const [torchOk, setTorchOk] = useState(false);
   const [torch, setTorch] = useState(false);
   // Resultado da leitura aberto por cima da câmera
@@ -90,8 +94,12 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
     } catch {
       /* sem featurePolicy */
     }
+    // 0,5×: abre a lente ultra-angular pelo id; nos outros, a câmera traseira de sempre
+    const wide = zoomRef.current < 1 ? wideIdRef.current : null;
     const ideal: MediaStreamConstraints = {
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } },
+      video: wide
+        ? { deviceId: { exact: wide }, width: { ideal: 4032 }, height: { ideal: 3024 } }
+        : { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } },
       audio: false,
     };
     let stream: MediaStream | null = null;
@@ -107,11 +115,33 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
         }
       }
     }
+    if (!stream && wide) {
+      // A ultra-angular não abriu: volta para 1× na câmera de sempre
+      setWideId(null);
+      wideIdRef.current = null;
+      zoomRef.current = 1;
+      setZoomState(1);
+      try {
+        stream = await md.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      } catch {
+        stream = null;
+      }
+    }
     if (!stream) {
       setMode("fallback");
       return;
     }
     streamRef.current = stream;
+    // Com a câmera liberada o aparelho informa as lentes: procura a ultra-angular traseira
+    if (!wide && !wideIdRef.current) {
+      try {
+        const list = await md.enumerateDevices();
+        const u = list.find((d) => d.kind === "videoinput" && /ultra/i.test(d.label) && !/front|frontal|selfie/i.test(d.label));
+        if (u?.deviceId) setWideId(u.deviceId);
+      } catch {
+        /* sem lista de lentes: fica sem o 0,5× */
+      }
+    }
     try {
       const caps = stream.getVideoTracks()[0]?.getCapabilities?.() as (MediaTrackCapabilities & { torch?: boolean }) | undefined;
       setTorchOk(!!caps?.torch);
@@ -137,7 +167,8 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
       return;
     }
     setSessionIds([]);
-    setZoom(1);
+    zoomRef.current = 1;
+    setZoomState(1);
     setViewing(null);
     void start();
     return () => stop();
@@ -165,6 +196,14 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
     };
   }, [open]);
 
+  /** Troca o zoom; entrar ou sair do 0,5× troca de lente (religa a câmera, ~1 s). */
+  const setZoom = (z: number) => {
+    const trocaLente = z < 1 !== zoomRef.current < 1;
+    zoomRef.current = z;
+    setZoomState(z);
+    if (trocaLente) void start();
+  };
+
   const toggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track) return;
@@ -189,7 +228,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
     setFlash(true);
     setTimeout(() => setFlash(false), 140);
     // Com zoom, a foto é o recorte central do quadro (o mesmo que o visor mostra ampliado)
-    const z = zoomRef.current;
+    const z = Math.max(1, zoomRef.current);
     const vw = v.videoWidth;
     const vh = v.videoHeight;
     const w = Math.max(1, Math.round(vw / z));
@@ -297,7 +336,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
           muted
           autoPlay
           className={cn("h-full w-full object-cover transition-transform duration-150", mode !== "live" && "hidden")}
-          style={{ transform: `scale(${zoom})` }}
+          style={{ transform: `scale(${Math.max(1, zoom)})` }}
         />
         {mode === "starting" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80">
@@ -363,7 +402,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
         {mode === "live" && (
           <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3">
             <div className="flex items-center gap-1 rounded-full bg-black/55 p-1">
-              {ZOOMS.map((z) => (
+              {(wideId ? [0.5, ...ZOOMS] : [...ZOOMS]).map((z) => (
                 <button
                   key={z}
                   type="button"
@@ -375,7 +414,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
                     zoom === z ? "bg-white text-[#0d1a2d]" : "text-white",
                   )}
                 >
-                  {z}×
+                  {z === 0.5 ? "0,5" : z}×
                 </button>
               ))}
             </div>
@@ -469,8 +508,8 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
           onClick={close}
           className="flex h-16 w-24 flex-col items-center justify-center gap-1 rounded-2xl bg-white text-sm font-bold text-[#0d1a2d]"
         >
-          <Check className="h-7 w-7" />
-          {t("quickAdd.cameraDone")}
+          <ChevronLeft className="h-7 w-7" />
+          {t("quickAdd.cameraBack")}
         </button>
       </div>
 

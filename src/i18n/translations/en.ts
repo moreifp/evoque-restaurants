@@ -949,6 +949,7 @@ export const en = {
     remove: "Remove",
     gallery: "Gallery",
     cameraDone: "Done",
+    cameraBack: "Back",
     count: "{n} photos",
     cameraFallback: "In-app camera unavailable. Use the iPhone camera.",
     takePhoto: "Take photo",

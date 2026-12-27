@@ -62,6 +62,8 @@
 ## Câmera do app (`QuickCamera`): zoom, flash e leitura na hora (26/12/2026)
 - A câmera é a do próprio app (`getUserMedia`), não a do iPhone: por isso dá para tirar várias fotos seguidas sem sair da tela.
 - **Zoom 1× · 2× · 3×:** recorte do quadro (o visor amplia com `scale`, a foto sai recortada no centro). Não usa a lente tele.
+- **0,5×:** troca para a lente ultra-angular traseira (`enumerateDevices`, rótulo com "ultra"); o botão só aparece se o aparelho informar essa lente. Trocar de lente religa a câmera. Não testado no iPhone do Fausto.
+- O botão **Pronto** da câmera virou **Voltar** (fecha a câmera e volta à ficha do mesmo restaurante; não salva).
 - **Flash:** luz contínua (`torch`), botão só aparece se o aparelho informar `getCapabilities().torch`. Não testado no iPhone do Fausto.
 - **Leitura na hora:** a IA já rodava ao tirar a foto, mas o resultado ficava atrás da câmera (só se via depois do "Pronto"). Agora o visor mostra "Traduzindo cardápio…" / "Lendo recibo…" e depois o botão **"Cardápio traduzido · Ver"**, que abre a tradução/recibo por cima da câmera (`renderResult`), com **Voltar à câmera**. A miniatura na faixa ganha rodinha / ✓.
 - Leitura que cai na fila (internet fraca) tenta de novo sozinha a cada 8 s (`temFila` em `AddRestaurant`), sem esperar o Salvar.
