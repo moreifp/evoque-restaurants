@@ -309,6 +309,8 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
   const [noUser, setNoUser] = useState(false);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [camera, setCamera] = useState<{ open: boolean; category: PhotoCategory }>({ open: false, category: "place" });
+  // Foto aberta em tela cheia pelo ✓ verde (antes de salvar)
+  const [photoView, setPhotoView] = useState<{ id: string; src: string | null; temp: boolean } | null>(null);
   const [saving, setSaving] = useState<{ label: string; pct: number } | null>(null);
   const [done, setDone] = useState<{ entryId: string; originals: File[] } | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -1016,6 +1018,25 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
       }
     : null;
   const countBy = (c: PhotoCategory) => photos.filter((p) => p.category === c).length;
+  /** Original do aparelho (URL temporária) para ver a foto em tamanho real. */
+  const loadOriginalUrl = async (id: string): Promise<string | null> => {
+    const b = memBlobs.current.get(id) ?? (await idbGetBlob(origKey(id)).catch(() => null));
+    return b ? URL.createObjectURL(b) : null;
+  };
+  const openPhoto = async (p: DraftPhoto) => {
+    setPhotoView({ id: p.id, src: thumbSrc(p), temp: false });
+    const big = await loadOriginalUrl(p.id).catch(() => null);
+    if (big) {
+      setPhotoView((cur) => (cur && cur.id === p.id ? { id: p.id, src: big, temp: true } : (URL.revokeObjectURL(big), cur)));
+    } else if (p.photoUrl) {
+      setPhotoView((cur) => (cur && cur.id === p.id ? { id: p.id, src: p.photoUrl ?? cur.src, temp: false } : cur));
+    }
+  };
+  const closePhoto = () =>
+    setPhotoView((cur) => {
+      if (cur?.temp && cur.src) URL.revokeObjectURL(cur.src);
+      return null;
+    });
   const thumbSrc = (p: DraftPhoto) => thumbs[p.id] ?? p.thumbUrl ?? p.photoUrl ?? null;
 
   const tiles = (
@@ -1151,6 +1172,14 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
                           ) : (
                             <div className="h-full w-full rounded-xl bg-muted" />
                           )}
+                          <button
+                            type="button"
+                            onClick={() => void openPhoto(p)}
+                            aria-label={t("quickAdd.viewPhoto")}
+                            className="absolute left-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-green-600 text-white shadow"
+                          >
+                            <Check className="h-5 w-5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => void discardPhoto(p.id)}
@@ -1312,6 +1341,34 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
         )}
       </main>
 
+      {photoView && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col bg-black"
+          style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+          onClick={closePhoto}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex flex-1 items-center justify-center overflow-hidden p-2">
+            {photoView.src ? (
+              <img src={photoView.src} alt="" className="max-h-full max-w-full object-contain" />
+            ) : (
+              <Loader2 className="h-10 w-10 animate-spin text-white/70" />
+            )}
+          </div>
+          <div className="p-4 pt-2">
+            <button
+              type="button"
+              onClick={closePhoto}
+              className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-white text-xl font-bold text-[#0d1a2d] active:scale-95"
+            >
+              <ArrowLeft className="h-8 w-8" />
+              {t("quickAdd.cameraBack")}
+            </button>
+          </div>
+        </div>
+      )}
+
       <QuickCamera
         open={camera.open}
         category={camera.category}
@@ -1326,10 +1383,7 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
           if (p.category === "wine" && p.wineInfo) return <WineCard info={p.wineInfo} />;
           return null;
         }}
-        loadPhoto={async (id) => {
-          const b = memBlobs.current.get(id) ?? (await idbGetBlob(origKey(id)).catch(() => null));
-          return b ? URL.createObjectURL(b) : null;
-        }}
+        loadPhoto={loadOriginalUrl}
         onDiscard={(id) => void discardPhoto(id)}
         onClose={() => {
           setCamera((s) => ({ ...s, open: false }));
