@@ -950,6 +950,7 @@ export const pt = {
     gallery: "Galeria",
     cameraDone: "Pronto",
     cameraBack: "Voltar",
+    viewPhoto: "Ver foto",
     count: "{n} fotos",
     cameraFallback: "Câmera do app indisponível. Use a câmera do iPhone.",
     takePhoto: "Tirar foto",

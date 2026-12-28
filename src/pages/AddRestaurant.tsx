@@ -1326,6 +1326,10 @@ export default function AddRestaurant({ home = false }: { home?: boolean } = {})
           if (p.category === "wine" && p.wineInfo) return <WineCard info={p.wineInfo} />;
           return null;
         }}
+        loadPhoto={async (id) => {
+          const b = memBlobs.current.get(id) ?? (await idbGetBlob(origKey(id)).catch(() => null));
+          return b ? URL.createObjectURL(b) : null;
+        }}
         onDiscard={(id) => void discardPhoto(id)}
         onClose={() => {
           setCamera((s) => ({ ...s, open: false }));

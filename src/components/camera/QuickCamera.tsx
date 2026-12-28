@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Camera, Check, ChevronLeft, ChevronRight, Images, Loader2, WifiOff, X, Zap, ZapOff } from "lucide-react";
+import { Camera, Check, ChevronLeft, ChevronRight, Images, Loader2, Sparkles, WifiOff, X, Zap, ZapOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/i18n";
 import { CATEGORIES } from "@/components/add/categories";
@@ -32,6 +32,8 @@ interface QuickCameraProps {
   onClose: () => void;
   /** Resultado da leitura (tradução, itens do recibo) para abrir sem sair da câmera. */
   renderResult?: (id: string) => ReactNode;
+  /** Foto em tamanho real (URL temporária) para o ✓ verde da miniatura; sem ela, usa a miniatura. */
+  loadPhoto?: (id: string) => Promise<string | null>;
 }
 
 const ZOOMS = [1, 2, 3] as const;
@@ -43,7 +45,7 @@ function canvasToBlob(c: HTMLCanvasElement, quality: number): Promise<Blob | nul
 }
 
 /** Câmera do app em tela cheia: cada toque no obturador vira um ORIGINAL (JPEG 0.92). */
-export function QuickCamera({ open, category, onCategoryChange, shots, onCapture, onDiscard, onClose, renderResult }: QuickCameraProps) {
+export function QuickCamera({ open, category, onCategoryChange, shots, onCapture, onDiscard, onClose, renderResult, loadPhoto }: QuickCameraProps) {
   const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -65,6 +67,8 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
   const [torch, setTorch] = useState(false);
   // Resultado da leitura aberto por cima da câmera
   const [viewing, setViewing] = useState<string | null>(null);
+  // Foto aberta pelo ✓ verde da miniatura
+  const [photoView, setPhotoView] = useState<{ id: string; src: string | null; temp: boolean } | null>(null);
   const categoryRef = useRef(category);
   categoryRef.current = category;
 
@@ -170,6 +174,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
     zoomRef.current = 1;
     setZoomState(1);
     setViewing(null);
+    setPhotoView(null);
     void start();
     return () => stop();
   }, [open, start, stop]);
@@ -286,6 +291,20 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
     if (s.category === "receipt") return t(done ? "quickAdd.receiptDone" : "quickAdd.receiptReading");
     if (s.category === "menu") return t(done ? "quickAdd.menuDone" : "quickAdd.menuReading");
     return t(done ? "quickAdd.wineDone" : "quickAdd.wineReading");
+  };
+
+  const openPhoto = async (s: CameraShot) => {
+    setPhotoView({ id: s.id, src: s.thumbSrc, temp: false });
+    if (!loadPhoto) return;
+    const big = await loadPhoto(s.id).catch(() => null);
+    if (!big) return;
+    setPhotoView((cur) => (cur && cur.id === s.id ? { id: s.id, src: big, temp: true } : (URL.revokeObjectURL(big), cur)));
+  };
+  const closePhoto = () => {
+    setPhotoView((cur) => {
+      if (cur?.temp && cur.src) URL.revokeObjectURL(cur.src);
+      return null;
+    });
   };
 
   return createPortal(
@@ -437,7 +456,7 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
       </div>
 
       {/* Faixa de fotos desta sessão */}
-      <div className="flex h-20 items-center gap-2 overflow-x-auto px-3 no-scrollbar">
+      <div className="flex h-20 items-center gap-4 overflow-x-auto px-4 no-scrollbar">
         {strip.length > 0 && (
           <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-sm font-bold">{strip.length}</span>
         )}
@@ -461,10 +480,18 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
                 </span>
               )}
               {s.aiStatus === "done" && (
-                <span className="absolute bottom-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-green-600">
-                  <Check className="h-4 w-4" />
+                <span className="absolute bottom-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-blue-600">
+                  <Sparkles className="h-4 w-4" />
                 </span>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void openPhoto(s)}
+              aria-label={t("quickAdd.viewPhoto")}
+              className="absolute -left-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-green-600 text-white shadow"
+            >
+              <Check className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -525,6 +552,33 @@ export function QuickCamera({ open, category, onCategoryChange, shots, onCapture
               type="button"
               onClick={() => setViewing(null)}
               className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-[#0d1a2d] text-xl font-bold text-white active:scale-95"
+            >
+              <Camera className="h-8 w-8" />
+              {t("quickAdd.backToCamera")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Foto em tela cheia (✓ verde da miniatura) */}
+      {photoView && (
+        <div
+          className="absolute inset-0 z-20 flex flex-col bg-black"
+          style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+          onClick={closePhoto}
+        >
+          <div className="flex flex-1 items-center justify-center overflow-hidden p-2">
+            {photoView.src ? (
+              <img src={photoView.src} alt="" className="max-h-full max-w-full object-contain" />
+            ) : (
+              <Loader2 className="h-10 w-10 animate-spin text-white/70" />
+            )}
+          </div>
+          <div className="p-4 pt-2">
+            <button
+              type="button"
+              onClick={closePhoto}
+              className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-white text-xl font-bold text-[#0d1a2d] active:scale-95"
             >
               <Camera className="h-8 w-8" />
               {t("quickAdd.backToCamera")}
