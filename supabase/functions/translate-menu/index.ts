@@ -144,7 +144,8 @@ Format the output with emoji category headers for easy reading.`;
             ],
           },
         ],
-        max_tokens: 4000,
+        // Cardápio grande + o raciocínio do modelo passavam de 4000 e o texto saía cortado (dez/2026)
+        max_tokens: 16000,
       }),
     });
 
@@ -176,7 +177,7 @@ Format the output with emoji category headers for easy reading.`;
       throw new Error("Failed to get translation from AI");
     }
 
-    console.log("Translation received, length:", translation.length);
+    console.log("Translation received, length:", translation.length, "finish:", aiResponse.choices?.[0]?.finish_reason, "usage:", JSON.stringify(aiResponse.usage ?? {}));
 
     // Save translation to database if photoId provided
     if (photoId) {
