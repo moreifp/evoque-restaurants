@@ -162,6 +162,7 @@ export async function aiFetch(_url: string, init: RequestInit = {}, opcoes: Opco
   }
   if (!j) return json({ error: "Sem resposta da IA" }, 502);
 
+  if (j.stop_reason === "max_tokens") console.warn("[ai] resposta cortada (max_tokens)", JSON.stringify(j.usage ?? {}));
   const content = j.content ?? [];
   const texto = content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
   const chamadas = content.filter((c) => c.type === "tool_use").map((c) => ({
@@ -170,7 +171,7 @@ export async function aiFetch(_url: string, init: RequestInit = {}, opcoes: Opco
   const msg: Record<string, unknown> = { role: "assistant", content: texto };
   if (chamadas.length) msg.tool_calls = chamadas;
   return json({
-    choices: [{ index: 0, message: msg, finish_reason: j.stop_reason === "tool_use" ? "tool_calls" : "stop" }],
+    choices: [{ index: 0, message: msg, finish_reason: j.stop_reason === "tool_use" ? "tool_calls" : j.stop_reason === "max_tokens" ? "length" : "stop" }],
     usage: j.usage,
   }, 200);
 }
